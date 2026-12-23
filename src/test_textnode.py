@@ -54,6 +54,29 @@ class TestTextNodeToHTMLNode(unittest.TestCase):
         self.assertEqual(html_node.tag, "b")
         self.assertEqual(html_node.value, "This is bold")
 
+    def test_italic(self):
+        node = TextNode("This is italic", TextType.ITALIC)
+        html_node = text_node_to_html_node(node)
+        self.assertEqual(html_node.tag, "i")
+        self.assertEqual(html_node.value, "This is italic")
+
+    def test_code(self):
+        node = TextNode("This is code", TextType.CODE)
+        html_node = text_node_to_html_node(node)
+        self.assertEqual(html_node.tag, "code")
+        self.assertEqual(html_node.value, "This is code")
+
+    def test_link(self):
+        node = TextNode("This is a link", TextType.LINK, "https://www.boot.dev")
+        html_node = text_node_to_html_node(node)
+
+        self.assertEqual(html_node.tag, "a")
+        self.assertEqual(html_node.value, "This is a link")
+        self.assertEqual(
+            html_node.props,
+            {"href": "https://www.boot.dev",},
+        )
+
     # def test_node_to_html_node_text(self):
     #     node = TextNode("This is a text node", TextType.TEXT)
     #     self.assertEqual(
@@ -73,7 +96,7 @@ class TestTextNodeToHTMLNode(unittest.TestCase):
     #     node = TextNode("This is a code text node", TextType.CODE)
     #     self.assertEqual(
     #         "<code>This is a code text node</code>", node.text_node_to_html_node()
-    #     )   
+    #     )
     # def test_node_to_html_node_link(self):
     #     # url = "https://www.google.com"
     #     node = TextNode("This is a link text node", TextType.LINK, "https://www.google.com")
@@ -86,7 +109,7 @@ class TestTextNodeToHTMLNode(unittest.TestCase):
     #     self.assertEqual(
     #         '<img src="url/of/image.jpg" alt="Description of image">', node.text_node_to_html_node()
         # )
-    
+
     # def test_eq(self):
     #     node = TextNode("This is a text node", TextType.BOLD)
     #     node2 = TextNode("This is a text node", TextType.BOLD)

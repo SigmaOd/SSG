@@ -28,19 +28,26 @@ class TextNode:
         return f"TextNode({self.text}, {self.text_type.value}, {self.url})"
 
 
-def text_node_to_html_node(text_node):
-    if text_node.text_type == TextType.TEXT:
-        return LeafNode(None, text_node.text)
-    if text_node.text_type == TextType.BOLD:
-        return LeafNode("b", text_node.text)
-    if text_node.text_type == TextType.ITALIC:
-        return LeafNode("i", text_node.text)
-    if text_node.text_type == TextType.CODE:
-        return LeafNode("code", text_node.text)
-    if text_node.text_type == TextType.LINK:
-        return LeafNode("a", text_node.text, {"href": text_node.url})
-    if text_node.text_type == TextType.IMAGE:
-        return LeafNode("img", "", {"src": text_node.url, "alt": text_node.text})
+def text_node_to_html_node(text_node: TextNode) -> LeafNode:
+    match text_node.text_type:
+        case text_node.text_type.TEXT:
+            return LeafNode(None, text_node.text)
+        case text_node.text_type.BOLD:
+            return LeafNode("b", text_node.text)
+        case text_node.text_type.ITALIC:
+            return LeafNode("i", text_node.text)
+        case text_node.text_type.CODE:
+            return LeafNode("code", text_node.text)
+        case text_node.text_type.LINK:
+            if text_node.url == None:
+                raise ValueError(f"Invalid url: {text_node.text_type.url}")
+            return LeafNode("a", text_node.text, {"href": text_node.url})
+        case text_node.text_type.IMAGE:
+            if text_node.url == None:
+                raise ValueError(f"Invalid url: {text_node.text_type.url}")
+            if text_node.text == None:
+                raise ValueError(f"Invalid text: {text_node.text_type.text}")
+            return LeafNode("img", "", {"src": text_node.url, "alt": text_node.text})
     raise ValueError(f"Invalid text type: {text_node.text_type}")
 
 
@@ -83,9 +90,9 @@ def text_node_to_html_node(text_node):
     #             return leaf_node.to_html()
     #         case _:
     #             raise Exception("Text_Type not valid")
-            
 
-        
+
+
 
 #
 ##
@@ -113,9 +120,6 @@ def text_node_to_html_node(text_node):
 #     def __eg__(self, other):
 #         if (self.text and self.text_type and self.url) == (other.text and other.text_type and other.url):
 #             return True
-    
+
 #     def __repr__(self):
 #         return f"{TextNode}({self.text}, {self.text_type}, {self.url})"
-
-
-
