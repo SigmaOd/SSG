@@ -1,10 +1,20 @@
-from posix import link
+
 import re
-from xxlimited import new
+
 
 
 from textnode import TextNode, TextType
 
+
+def markdown_to_blocks(markdown: str) -> list[str]:
+    blocks = markdown.split("\n\n")
+    filtered_blocks = []
+    for block in blocks:
+        if block == "":
+            continue
+        block = block.strip()
+        filtered_blocks.append(block)
+    return filtered_blocks
 
 def extract_markdown_images(text:str) -> list[tuple]:
     pattern = r"!\[([^\[\]]*)\]\(([^\(\)]*)\)"
