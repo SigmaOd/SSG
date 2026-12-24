@@ -1,4 +1,7 @@
+from posix import link
 import re
+from xxlimited import new
+
 
 from textnode import TextNode, TextType
 
@@ -14,33 +17,24 @@ def extract_markdown_links(text:str) -> list[tuple]:
     matches = re.findall(pattern, text)
     return matches
 
+markdown_format_map: dict = {
+    "**": TextType.BOLD,
+    "_": TextType.ITALIC,
+    "`": TextType.CODE
+}
 
-def split_nodes_delimiter(old_nodes: list[TextNode], delimiter: str, text_type: TextType) -> list[TextNode]:
+def split_nodes_delimiter(old_nodes: list[TextNode], delimiter: str="") -> list[TextNode]:
+    delimiter_type = TextType.TEXT
 
-    # 1. go over each node in old_nodes:
-        # switch the entire process by text_type later, but for now just switch on every type but TEXT to simply add the node to the output list using extend()
-        # in the case TEXT:
-                # create a new list to hold the split parts and assign the result of "`delimiter`".split(Node text) to it
-                #
-                # then, for each item in the new list:
-                    # create a new TextNode with that element as the text and either TEXT as the type, if the index is even or or the delimiter indicated Type if the index is odd and
-                    # extend the output list with that Textnode.
-
-
-    markdown_format_map: dict = {
-        "**": TextType.BOLD,
-        "_": TextType.ITALIC,
-        "`": TextType.CODE
-    }
-    if delimiter not in markdown_format_map:
-        raise TypeError("Error, can only split on bold, italic or code markers for now")
+    if delimiter != "":
+        if delimiter not in markdown_format_map:
+            raise TypeError("Error, can only split on bold, italic or code markers for now")
+        delimiter_type = markdown_format_map[delimiter]
     if len(old_nodes) == 0:
         return []
 
-
-
     new_nodes: list[TextNode] = []
-    delimiter_type = markdown_format_map[delimiter]
+
     for node in old_nodes:
         if isinstance(node, TextNode):
 
@@ -74,3 +68,141 @@ def split_nodes_delimiter(old_nodes: list[TextNode], delimiter: str, text_type: 
         else:
             raise TypeError("Error: can only split TextNodes")
     return new_nodes
+
+def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
+    new_nodes = []
+    for old_node in old_nodes:
+        if old_node.text_type != TextType.TEXT:
+            new_nodes.append(old_node)
+            continue
+        original_text = old_node.text
+        images = extract_markdown_images(original_text)
+        if len(images) == 0:
+            new_nodes.append(old_node)
+            continue
+        for image in images:
+            sections = original_text.split(f"![{image[0]}]({image[1]})", 1)
+            if len(sections) != 2:
+                raise ValueError("invalid markdown, image section not closed")
+            if sections[0] != "":
+                new_nodes.append(TextNode(sections[0], TextType.TEXT))
+            new_nodes.append(
+                TextNode(
+                    image[0],
+                    TextType.IMAGE,
+                    image[1],
+                )
+            )
+            original_text = sections[1]
+        if original_text != "":
+            new_nodes.append(TextNode(original_text, TextType.TEXT))
+    return new_nodes
+
+
+def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
+    new_nodes = []
+    for old_node in old_nodes:
+        if old_node.text_type != TextType.TEXT:
+            new_nodes.append(old_node)
+            continue
+        original_text = old_node.text
+        links = extract_markdown_links(original_text)
+        if len(links) == 0:
+            new_nodes.append(old_node)
+            continue
+        for link in links:
+            sections = original_text.split(f"[{link[0]}]({link[1]})", 1)
+            if len(sections) != 2:
+                raise ValueError("invalid markdown, link section not closed")
+            if sections[0] != "":
+                new_nodes.append(TextNode(sections[0], TextType.TEXT))
+            new_nodes.append(TextNode(link[0], TextType.LINK, link[1]))
+            original_text = sections[1]
+        if original_text != "":
+            new_nodes.append(TextNode(original_text, TextType.TEXT))
+    return new_nodes
+
+# def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
+
+#     new_nodes = []
+#     for old_node in old_nodes:
+#         if isinstance(old_node, TextNode):
+#             if old_node.text_type != TextType.TEXT:
+#                         new_nodes.append(old_node)
+#                         continue
+#             # split_nodes = []
+#             text = old_node.text
+#             matches = extract_markdown_images(text)
+#             if len(matches) == 0:
+#                 new_nodes.append(old_node)
+#                 continue
+#             for match in matches:
+#                 image_text = match[0]
+#                 url = match[1]
+#                 delimiter = f"![{link_text}]({url})"
+#                 split_text = text.split(delimiter, maxsplit=1)
+#                 length = len(split_text)
+#                 if split_text[0] == "":
+#                     continue
+#                 if length != 2:
+#                     raise ValueError("Error: Invalid Markdown syntax. check your formatting.")
+#                 if len(split_text[0]) != "":
+#                     new_node = TextNode(split_text[0], TextType.TEXT)
+#                     new_nodes.append(new_node)
+#                 new_image_node = TextNode(image_text, TextType.LINK, url)
+#                 new_nodes.append(new_image_node)
+#                 text = split_text[1]
+#                 if text != "":
+#                     new_nodes.append(TextNode(text, TextType.TEXT))
+#             # new_nodes.extend(split_nodes)
+#         else:
+#             raise TypeError("Error: can only split TextNodes")
+#     return new_nodes
+
+
+# def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
+
+#     new_nodes = []
+#     for old_node in old_nodes:
+#         if isinstance(old_node, TextNode):
+#             if old_node.text_type != TextType.TEXT:
+#                         new_nodes.append(old_node)
+#                         continue
+#             # split_nodes = []
+#             text = old_node.text
+#             matches = extract_markdown_links(text)
+#             if len(matches) == 0:
+#                 new_nodes.append(old_node)
+#                 continue
+#             for match in matches:
+#                 link_text = match[0]
+#                 url = match[1]
+#                 delimiter = f"[{link_text}]({url})"
+#                 split_text = text.split(delimiter, maxsplit=1)
+#                 length = len(split_text)
+#                 if split_text[0] == "":
+#                     continue
+#                 if length != 2:
+#                     raise ValueError("Error: Invalid Markdown syntax. check your formatting.")
+#                 if len(split_text[0]) != "":
+#                     new_node = TextNode(split_text[0], TextType.TEXT)
+#                     new_nodes.append(new_node)
+#                 new_link_node = TextNode(link_text, TextType.LINK, url)
+#                 new_nodes.append(new_link_node)
+#                 text = split_text[1]
+#                 if text != "":
+#                     new_nodes.append(TextNode(text, TextType.TEXT))
+#             # new_nodes.extend(split_nodes)
+#         else:
+#             raise TypeError("Error: can only split TextNodes")
+#     return new_nodes
+
+
+def text_to_textnodes(text: str) -> list[TextNode]:
+    nodes = [TextNode(text, TextType.TEXT)]
+    nodes = split_nodes_delimiter(nodes, "**")
+    nodes = split_nodes_delimiter(nodes, "_")
+    nodes = split_nodes_delimiter(nodes, "`")
+    nodes = split_nodes_image(nodes)
+    nodes = split_nodes_link(nodes)
+    return nodes
